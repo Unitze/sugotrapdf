@@ -975,7 +975,7 @@ body.no-sidebar.no-toolbar.peeking #sidebar {
 
 /* marks can't multiply into a dark page: lay them on translucent */
 .reading-night .hl,
-.reading-night .sel {
+.reading-night .text-sel {
   mix-blend-mode: normal;
   opacity: 0.45;
 }
@@ -1037,7 +1037,7 @@ body.presenting.idle .doc-view {
   outline: 1px solid var(--ink-on-paper, #1b1e24);
 }
 
-.sel {
+.text-sel {
   background: var(--marker);
   mix-blend-mode: multiply;
 }

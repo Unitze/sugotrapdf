@@ -1204,7 +1204,7 @@ export class DocView {
       for (const r of this.hits[hi].r) nodes.push(box(cls, toRect(r)));
     }
     for (const s of this.selRects) {
-      if (s.p === i + 1) nodes.push(box("sel", toRect(s.r)));
+      if (s.p === i + 1) nodes.push(box("text-sel", toRect(s.r)));
     }
     if (this.readMark && this.readMark.p === i + 1) {
       for (const r of this.readMark.r) nodes.push(box("read-mark", toRect(r)));
