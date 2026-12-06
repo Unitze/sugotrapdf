@@ -17,6 +17,9 @@ import { invoke } from "@tauri-apps/api/core";
 const logJs = (msg: string) => invoke("log_js", { msg }).catch(() => {});
 window.addEventListener("error", (e) => logJs(`${e.message} at ${e.filename}:${e.lineno}:${e.colno}`));
 window.addEventListener("unhandledrejection", (e) => logJs(`unhandled rejection: ${String(e.reason)}`));
+// a touchpad pinch is ctrl+wheel; outside the viewer (which zooms the
+// page with it) it would zoom the whole UI
+window.addEventListener("wheel", (e) => e.ctrlKey && e.preventDefault(), { passive: false });
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -863,19 +866,9 @@ function pageMenu(view: DocView, e: MouseEvent) {
       disabled: !spot,
       run: () => spot && readFrom(view, spot.page, spot).then((m) => m && toast(m)),
     },
-    ...(hasSync(view) && spot
-      ? [
-          {
-            label: tr("ソースの該当行を開く"),
-            note: tr("ダブルクリック"),
-            desc: tr("SyncTeX 逆検索"),
-            run: () => runInverseSearch(view, spot.page, spot.x, spot.y),
-          },
-        ]
-      : []),
     "separator",
     { label: tr("しおりを付ける"), icon: "bookmarkAdd", note: "Ctrl+B", run: () => runCommand("mark.add") },
-    { label: tr("すべて選択"), note: "Ctrl+A", run: () => runCommand("edit.selectAll") },
+    { label: tr("すべて選択"), icon: "selectAll", note: "Ctrl+A", run: () => runCommand("edit.selectAll") },
   ]);
 }
 

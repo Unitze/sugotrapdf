@@ -30,6 +30,7 @@ const en: Record<string, string> = {
   それ以前: "Earlier",
   ピン留めを外す: "Unpin",
   ピン留め: "Pin",
+  ピン留め中: "Pinned",
   フォルダを開く: "Open folder",
   一覧から消す: "Remove from list",
   ファイルを開く: "Open file",
@@ -155,8 +156,6 @@ const en: Record<string, string> = {
   ここにテキストを書く: "Write text here",
   注釈ツール: "Annotation tools",
   ここから読み上げ: "Read aloud from here",
-  ソースの該当行を開く: "Open source line",
-  ダブルクリック: "Double-click",
   しおりを付ける: "Add bookmark",
   すべて選択: "Select all",
   挿入: "Insert",
@@ -538,7 +537,6 @@ const en: Record<string, string> = {
   読み上げに使える音声がありません: "No voice available for reading aloud",
   ファイルが見つかりません: "File not found",
   "ファイルが壊れているか、対応していない形式です": "The file is damaged or not supported",
-  "SyncTeX 逆検索": "SyncTeX inverse search",
   クリックしてメモを置く: "Click to place a note",
   クリックして文字を入力: "Click to type text",
   ドラッグで四角を描く: "Drag to draw a rectangle",
@@ -567,7 +565,6 @@ const en: Record<string, string> = {
   "同期ファイル（.synctex.gz）がありません。-synctex=1 でコンパイルしてください":
     "No .synctex.gz file. Compile with -synctex=1",
   "エディタを起動できませんでした（設定 → LaTeX）": "Couldn't start the editor (Settings → LaTeX)",
-  変更するとウィンドウを開き直します: "Changing it reopens the window",
   "ページ・表示モード・ズーム・回転": "Page, layout, zoom and rotation",
   "1 行に 1 つ。{date} = 日付、{time} = 時刻": "One per line. {date} = date, {time} = time",
   使える音声がありません: "No voices installed",
@@ -716,7 +713,6 @@ const en: Record<string, string> = {
   "クリックで開く、右クリックで保存": "Click to open, right-click to save",
   切り取り中です: "Already snipping",
   "開いている {0} 個の文書を保存": "Save the {0} open documents",
-  変更するとウィンドウを開き直す: "Reopens the window",
   "空欄なら {0}": "Blank: {0}",
   切り取り: "Cut",
   "確認中…": "Checking…",
@@ -725,6 +721,8 @@ const en: Record<string, string> = {
   "ダウンロード中…": "Downloading…",
   "再起動しています…": "Restarting…",
   "ソースファイルが見つかりません：{0}": "Source file not found: {0}",
+  設定を閉じるとウィンドウを開き直す: "Reopens the window when Settings closes",
+  "ダブルクリックで 100% に戻る": "Double-click to go back to 100%",
 };
 
 export default en;

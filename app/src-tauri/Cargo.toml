@@ -57,6 +57,9 @@ windows-sys = { version = "0.61", features = [
   "Win32_System_SystemInformation",
 ] }
 winreg = "0.56"
+# turn WebView2 pinch back on (Tauri disables it) so touchpad pinch
+# reaches the viewer as ctrl+wheel
+webview2-com = "0.39"  # must match the version wry uses, or with_webview types differ
 # the modern print dialog with preview (PrintManager interop, Direct2D);
 # windows-core for its #[implement]
 windows-core = "0.62"

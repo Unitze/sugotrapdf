@@ -26,6 +26,9 @@ import settings from "@fluentui/svg-icons/icons/settings_16_regular.svg?raw";
 import fullScreen from "@fluentui/svg-icons/icons/full_screen_maximize_16_regular.svg?raw";
 import moon from "@fluentui/svg-icons/icons/weather_moon_16_regular.svg?raw";
 import checkmark from "@fluentui/svg-icons/icons/checkmark_circle_16_regular.svg?raw";
+import selectAll from "@fluentui/svg-icons/icons/select_all_on_16_regular.svg?raw";
+import cut from "@fluentui/svg-icons/icons/cut_16_regular.svg?raw";
+import paste from "@fluentui/svg-icons/icons/clipboard_paste_16_regular.svg?raw";
 import tocIcon from "@fluentui/svg-icons/icons/text_bullet_list_tree_16_regular.svg?raw";
 import chevronUp from "@fluentui/svg-icons/icons/chevron_up_16_regular.svg?raw";
 import lock from "@fluentui/svg-icons/icons/lock_closed_20_regular.svg?raw";
@@ -123,6 +126,9 @@ const svgs = {
   pause,
   speaker,
   signature,
+  selectAll,
+  cut,
+  paste,
 };
 
 export type IconName = keyof typeof svgs;

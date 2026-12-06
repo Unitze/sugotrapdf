@@ -13,6 +13,12 @@ body {
   overflow: hidden;
 }
 
+/* pinch is on in the webview for touchpads; a touchscreen pinch must not
+   zoom the UI */
+html {
+  touch-action: pan-x pan-y;
+}
+
 body {
   font: var(--text-body);
   color: var(--ink);
@@ -129,9 +135,10 @@ body.no-doc #app {
 
 .tab {
   height: var(--tab-h);
-  width: 200px;
+  /* as wide as the name, up to a limit; narrower when the strip fills */
   min-width: 72px;
-  flex: 0 1 200px;
+  max-width: 280px;
+  flex: 0 1 auto;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -1306,7 +1313,46 @@ body.presenting.idle .doc-view {
 }
 
 .recent-dir {
+  display: flex;
   color: var(--ink-muted);
+}
+
+/* the folder's start gives way first; its last folder only when it must */
+.recent-dir .head {
+  flex: 0 1 auto;
+  min-width: 1.5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-dir .tail {
+  flex: none;
+  max-width: calc(100% - 1.5em);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-dir .head:empty {
+  min-width: 0;
+}
+
+.recent-dir .head:empty + .tail {
+  max-width: 100%;
+}
+
+.recent-forget {
+  align-self: flex-start;
+  padding: 2px var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.recent-forget:hover,
+.recent-forget:focus-visible {
+  background: var(--bg-hover);
 }
 
 .recent-where {
@@ -1964,6 +2010,23 @@ body.dragging #views::after {
   color: var(--ink);
   font-weight: 600;
   box-shadow: 0 0 0 1px var(--line);
+}
+
+.slider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.slider span {
+  width: 4ch;
+  text-align: right;
+  color: var(--ink-muted);
+}
+
+.slider input {
+  width: 160px;
+  accent-color: var(--ink);
 }
 
 .num {

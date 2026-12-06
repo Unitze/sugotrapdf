@@ -6,11 +6,12 @@
 //   │ 注釈            │ 読書モード               [あ][あ][あ]     │
 //   │ ショートカット    │ …                                       │
 //   │ パフォーマンス    │                                         │
-//   │ このアプリについて │                   [キャンセル] [保存]     │
+//   │ このアプリについて │                              [閉じる]     │
 //   └──────────────────────────────────────────────────────┘
 //
-// Edits a copy of the settings; 保存 writes it, キャンセル (or Esc) drops it.
-// Theme and reading mode show on the window at once and go back on cancel.
+// A change takes effect and is saved at once, as in the "…" menu; 閉じる
+// (or Esc) only closes. The language waits for the close, since switching it
+// reloads the window.
 // One setting per row: name, one line on what changing it does, control.
 
 import { lang, tr } from "./i18n";
@@ -28,7 +29,7 @@ import { aiStatus, setApiKey } from "./ai";
 import { updatePanel } from "./updates";
 
 export interface DialogHooks {
-  // shows theme / reading of s on the window (preview, or undo on cancel)
+  // shows theme / reading of s on the window right away, before the save
   preview: (s: Settings) => void;
   // imports a SumatraPDF settings file the user picked; returns history count
   importSumatra: (raw: unknown) => Promise<number>;
@@ -58,8 +59,7 @@ export function settingsOpen() {
 
 export function openSettings(hooks: DialogHooks, start: Section = "view") {
   if (root) return;
-  const original = settings();
-  const draft: Settings = structuredClone(original);
+  const draft: Settings = structuredClone(settings());
   const visibleSections = SECTIONS.filter(([id]) => !(id === "ai" && hooks.aiDisabled));
   let section: Section = start === "ai" && hooks.aiDisabled ? "view" : start;
   const returnFocus = document.activeElement as HTMLElement | null;
@@ -81,9 +81,8 @@ export function openSettings(hooks: DialogHooks, start: Section = "view") {
   body.className = "set-body";
   const foot = document.createElement("div");
   foot.className = "set-foot";
-  const cancel = button(tr("キャンセル"), "plain", () => close(false));
-  const save = button(tr("保存"), "primary", () => close(true));
-  foot.append(cancel, save);
+  const done = button(tr("閉じる"), "primary", () => close(true));
+  foot.append(done);
   main.append(body, foot);
   win.append(nav, main);
 
@@ -91,7 +90,26 @@ export function openSettings(hooks: DialogHooks, start: Section = "view") {
   let pendingApiKey: string | null = null;
   let pendingDeeplKey: string | null = null;
 
+  // each change: saved shortly after (a burst of typing is one save), all
+  // but the language
+  let pending = 0;
+  function commit() {
+    clearTimeout(pending);
+    pending = 0;
+    const next = structuredClone(draft);
+    next.appearance.language = settings().appearance.language;
+    return saveSettings(next);
+  }
+  function schedule() {
+    clearTimeout(pending);
+    pending = window.setTimeout(commit, 250);
+  }
+  for (const ev of ["click", "input", "change"]) body.addEventListener(ev, schedule);
+
+  // keep: save what's left (and the language); false when something else
+  // already replaced the settings (an import)
   async function close(keep: boolean) {
+    clearTimeout(pending);
     document.removeEventListener("keydown", onKey, true);
     backdrop.remove();
     root = null;
@@ -102,9 +120,7 @@ export function openSettings(hooks: DialogHooks, start: Section = "view") {
       if (pendingDeeplKey !== null) {
         await invoke("secret_set", { key: "deepl_api_key", value: pendingDeeplKey }).catch(() => {});
       }
-      await saveSettings(draft);
-    } else {
-      hooks.preview(original);
+      await saveSettings(structuredClone(draft));
     }
     returnFocus?.focus({ preventScroll: true });
   }
@@ -116,12 +132,13 @@ export function openSettings(hooks: DialogHooks, start: Section = "view") {
       e.preventDefault();
       e.stopPropagation();
       recording(e);
+      schedule();
       return;
     }
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
-      close(false);
+      close(true);
       return;
     }
     e.stopPropagation();
@@ -179,23 +196,23 @@ export function openSettings(hooks: DialogHooks, start: Section = "view") {
       row(tr("読書モード"), "", papers()),
       row(
         tr("明るさ"),
-        "",
-        number(Math.round(draft.appearance.brightness * 100), "%", 50, 150, (n) => {
+        tr("ダブルクリックで 100% に戻る"),
+        slider(Math.round(draft.appearance.brightness * 100), 50, 150, 100, (n) => {
           draft.appearance.brightness = n / 100;
           hooks.preview(draft);
         }),
       ),
       row(
         tr("コントラスト"),
-        "",
-        number(Math.round(draft.appearance.contrast * 100), "%", 50, 150, (n) => {
+        tr("ダブルクリックで 100% に戻る"),
+        slider(Math.round(draft.appearance.contrast * 100), 50, 150, 100, (n) => {
           draft.appearance.contrast = n / 100;
           hooks.preview(draft);
         }),
       ),
       row(
         tr("言語"),
-        tr("変更するとウィンドウを開き直す"),
+        tr("設定を閉じるとウィンドウを開き直す"),
         segment<"auto" | "ja" | "en">(
           [
             ["auto", tr("システムに合わせる")],
@@ -635,7 +652,7 @@ export function openSettings(hooks: DialogHooks, start: Section = "view") {
           button(tr("設定ファイルを開く"), "plain", () => {
             if (!p.settings) return;
             // the file exists only once something was saved
-            saveSettings(settings()).then(() => openPath(p.settings!).catch(() => revealItemInDir(p.settings!)));
+            commit().then(() => openPath(p.settings!).catch(() => revealItemInDir(p.settings!)));
           }),
         ),
         row(
@@ -669,7 +686,7 @@ export function openSettings(hooks: DialogHooks, start: Section = "view") {
   render();
   document.body.append(backdrop);
   root = backdrop;
-  save.focus();
+  done.focus();
 
   // ---- controls ----
 
@@ -801,6 +818,34 @@ function swatchPick(opts: { name: string; hex: string }[], value: string, set: (
       }),
     );
   draw();
+  return box;
+}
+
+// a range with its value beside it; double-click puts it back to normal
+function slider(value: number, min: number, max: number, normal: number, set: (n: number) => void): HTMLElement {
+  const box = document.createElement("label");
+  box.className = "slider";
+  const input = document.createElement("input");
+  input.type = "range";
+  input.min = String(min);
+  input.max = String(max);
+  input.step = "5";
+  input.value = String(value);
+  const out = document.createElement("span");
+  out.className = "numeric";
+  const show = () => (out.textContent = `${input.value}%`);
+  show();
+  input.addEventListener("input", () => {
+    show();
+    set(Number(input.value));
+  });
+  input.addEventListener("dblclick", () => {
+    input.value = String(normal);
+    show();
+    set(normal);
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  box.append(input, out);
   return box;
 }
 

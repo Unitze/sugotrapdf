@@ -36,6 +36,7 @@ function fieldMenu(f: Field, x: number, y: number) {
   const entries: MenuEntry[] = [
     {
       label: tr("切り取り"),
+      icon: "cut",
       note: "Ctrl+X",
       disabled: !selected || secret || !editable,
       run: () => navigator.clipboard.writeText(selected).then(() => replaceSelection(f, "")),
@@ -49,6 +50,7 @@ function fieldMenu(f: Field, x: number, y: number) {
     },
     {
       label: tr("貼り付け"),
+      icon: "paste",
       note: "Ctrl+V",
       disabled: !editable,
       run: () =>
@@ -64,6 +66,7 @@ function fieldMenu(f: Field, x: number, y: number) {
     "separator",
     {
       label: tr("すべて選択"),
+      icon: "selectAll",
       note: "Ctrl+A",
       disabled: !f.value,
       run: () => {

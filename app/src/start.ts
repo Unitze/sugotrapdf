@@ -251,7 +251,7 @@ function coverFor(path: string): Promise<ImageBitmap | null> {
   return c;
 }
 
-function coverEl(r: Recent, row: HTMLElement, where: HTMLElement): HTMLElement {
+function coverEl(r: Recent, row: HTMLElement, where: HTMLElement, rerender: () => void): HTMLElement {
   const el = document.createElement("span");
   el.className = "cover";
   coverFor(r.path).then((bmp) => {
@@ -259,7 +259,15 @@ function coverEl(r: Recent, row: HTMLElement, where: HTMLElement): HTMLElement {
       // gone or unreadable: say so instead of a blank page
       row.classList.add("missing");
       el.append(icon("documentError"));
-      where.replaceChildren(tr("見つかりません"));
+      const forget = document.createElement("button");
+      forget.className = "recent-forget";
+      forget.textContent = tr("一覧から消す");
+      forget.addEventListener("click", (e) => {
+        e.stopPropagation();
+        forgetRecent(r.path);
+        rerender();
+      });
+      where.replaceChildren(tr("見つかりません"), forget);
       return;
     }
     const c = document.createElement("canvas");
@@ -280,8 +288,12 @@ interface Handlers {
 }
 
 function row(r: Recent, h: Handlers, rerender: () => void): HTMLElement {
-  const b = document.createElement("button");
+  // a div, not a button: a missing file's row holds a button of its own
+  const b = document.createElement("div");
   b.className = "recent-row";
+  b.role = "button";
+  b.tabIndex = 0;
+  b.title = r.path;
 
   const text = document.createElement("span");
   text.className = "recent-text";
@@ -289,9 +301,19 @@ function row(r: Recent, h: Handlers, rerender: () => void): HTMLElement {
   name.className = "recent-name body-strong";
   name.textContent = baseName(r.path);
   if (r.pinned) name.append(icon("pin", "pin"));
+  // a long folder loses its middle, not its end: the last folder is what
+  // tells two files of the same name apart
   const dir = document.createElement("span");
   dir.className = "recent-dir";
-  dir.textContent = dirName(r.path);
+  const d = dirName(r.path);
+  const cut = Math.max(d.lastIndexOf("/"), d.lastIndexOf("\\"));
+  const dirHead = document.createElement("span");
+  dirHead.className = "head";
+  dirHead.textContent = cut > 0 ? d.slice(0, cut) : "";
+  const dirTail = document.createElement("span");
+  dirTail.className = "tail";
+  dirTail.textContent = cut > 0 ? d.slice(cut) : d;
+  dir.append(dirHead, dirTail);
   text.append(name, dir);
 
   // 前回 12 / 348ページ, over a hairline of how far in that is. Imported
@@ -313,7 +335,9 @@ function row(r: Recent, h: Handlers, rerender: () => void): HTMLElement {
     const bar = document.createElement("span");
     bar.className = "progress";
     const fill = document.createElement("span");
-    fill.style.width = `${Math.min(100, (r.page / r.pages) * 100)}%`;
+    // empty on the first page, full on the last
+    const read = r.pages === 1 ? 1 : (r.page - 1) / (r.pages - 1);
+    fill.style.width = `${Math.min(100, Math.max(0, read * 100))}%`;
     bar.append(fill);
     where.append(label, bar);
   } else {
@@ -325,8 +349,13 @@ function row(r: Recent, h: Handlers, rerender: () => void): HTMLElement {
   when.className = "recent-when numeric";
   when.textContent = r.pinned ? whenText(r.opened) : rowWhen(r.opened);
 
-  b.append(coverEl(r, b, where), text, where, when);
+  b.append(coverEl(r, b, where, rerender), text, where, when);
   b.addEventListener("click", () => h.open(r.path));
+  b.addEventListener("keydown", (e) => {
+    if (e.target !== b || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    h.open(r.path);
+  });
   b.addEventListener("contextmenu", (e) => {
     e.preventDefault();
     showMenu({ x: e.clientX, y: e.clientY }, [
@@ -422,7 +451,7 @@ export function renderStart(el: HTMLElement, h: Handlers) {
   if (pinned.length > 0)
     list.append(
       ...group(
-        tr("ピン留め"),
+        tr("ピン留め中"),
         pinned.map((r) => row(r, h, rerender)),
       ),
     );
