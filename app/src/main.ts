@@ -17,9 +17,14 @@ import { invoke } from "@tauri-apps/api/core";
 const logJs = (msg: string) => invoke("log_js", { msg }).catch(() => {});
 window.addEventListener("error", (e) => logJs(`${e.message} at ${e.filename}:${e.lineno}:${e.colno}`));
 window.addEventListener("unhandledrejection", (e) => logJs(`unhandled rejection: ${String(e.reason)}`));
-// a touchpad pinch is ctrl+wheel; outside the viewer (which zooms the
-// page with it) it would zoom the whole UI
+// Windows only lets a touchpad pinch through to the page when WebView2's
+// zoom is on from the window's creation (zoomHotkeysEnabled; turning it on
+// later is too late). The pinch then arrives as ctrl+wheel, which the viewer
+// zooms with; everywhere else it, and the zoom keys, would zoom the whole UI.
 window.addEventListener("wheel", (e) => e.ctrlKey && e.preventDefault(), { passive: false });
+window.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && /^(Equal|Minus|Digit0|Numpad(Add|Subtract|0))$/.test(e.code)) e.preventDefault();
+});
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -1715,6 +1720,7 @@ async function openInNewWindow(t: Tab, move: boolean) {
     width: 1000,
     height: 760,
     decorations: false,
+    zoomHotkeysEnabled: true, // pinch, see the top of this file
   });
   w.once("tauri://error", () => toast(tr("ウィンドウを開けませんでした")));
   if (move) await closeTab(t);

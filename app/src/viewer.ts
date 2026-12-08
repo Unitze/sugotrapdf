@@ -842,7 +842,12 @@ export class DocView {
     e.preventDefault();
     const r = this.el.getBoundingClientRect();
     const anchor = this.anchorAt(e.clientX - r.left, e.clientY - r.top);
-    this.setZoom(this.zoom * Math.exp(-e.deltaY * 0.0025), anchor ?? undefined);
+    // a wheel notch is 100+ (times the display scale); a pinch comes as many
+    // small deltas, where exp(-deltaY / 100) is the pinch's own scale, so
+    // the page follows the fingers
+    const pinch = e.deltaMode === 0 && Math.abs(e.deltaY) < 50;
+    const k = pinch ? 0.01 : 0.0025;
+    this.setZoom(this.zoom * Math.exp(-e.deltaY * k), anchor ?? undefined);
   }
 
   // one row at a time: wheeling on past its end turns to the next row

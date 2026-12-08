@@ -1277,28 +1277,6 @@ fn log_js(msg: String) {
     log::line(&format!("js: {msg}"));
 }
 
-// Tauri turns WebView2 pinch off along with zoom hotkeys, and then a
-// touchpad pinch never reaches the page. With it on, the pinch arrives as
-// ctrl+wheel, which the viewer zooms with and the page stops everywhere
-// else, so the UI itself never zooms. Run on every page load so windows
-// opened later (a document in a window of its own) get it too.
-#[cfg(windows)]
-fn enable_pinch(wv: &tauri::Webview) {
-    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings5;
-    use windows_core::Interface;
-    let _ = wv.with_webview(|wv| unsafe {
-        let r = wv
-            .controller()
-            .CoreWebView2()
-            .and_then(|c| c.Settings())
-            .and_then(|s| s.cast::<ICoreWebView2Settings5>())
-            .and_then(|s| s.SetIsPinchZoomEnabled(true));
-        if let Err(e) = r {
-            log::line(&format!("pinch zoom: {e}"));
-        }
-    });
-}
-
 fn main() {
     tauri::Builder::default()
         // First: a second launch hands its arguments over and exits BEFORE we
@@ -1321,10 +1299,6 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         // size, position and maximized state, restored at the next start
         .plugin(tauri_plugin_window_state::Builder::default().build())
-        .on_page_load(|_wv, _| {
-            #[cfg(windows)]
-            enable_pinch(_wv);
-        })
         .setup(|app| {
             log::init();
             if let Some(p) = log::path() {
